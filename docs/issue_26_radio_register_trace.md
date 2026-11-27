@@ -86,9 +86,10 @@ Each boot restores trace OFF and the settling delay configured in YAML.
 Change the trace control only while the radio is idle so a capture is not intentionally
 split between tracing ON and OFF. The trace switch is atomic across tasks.
 
-- **Delayed Retransmission** defaults to OFF and resets OFF at every reboot,
-  including after it was manually enabled. It can still be turned ON when
-  wanted. A Wi-Fi/API reconnect alone does not reset the switch. When
+- **Delayed Retransmission** defaulted to OFF and reset to OFF at every reboot
+  in the trace firmware described here. Current firmware restores the last
+  saved setting and defaults to OFF if none has been saved. A Wi-Fi/API
+  reconnect alone does not reset the switch. When
   enabled, a successful normal command can send one extra full burst two seconds
   after the worker finishes the original burst, subject to main-loop scheduling.
   This uses the exact cached payload, frame count, timing profile, and settling

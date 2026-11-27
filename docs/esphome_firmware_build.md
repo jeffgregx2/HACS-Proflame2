@@ -7,7 +7,7 @@ you are setting up a LilyGO controller for normal use, start with the
 The normal user setup path is:
 
 1. Create the ESPHome device in ESPHome Builder.
-2. Apply `esphome/examples/lilygo_cc1101_overlay.yaml` to the generated YAML.
+2. [Update the ESPHome YAML](lilygo_cc1101_controller.md#update-the-esphome-yaml) using the LilyGO YAML helper.
 3. Build and deploy from ESPHome Builder.
 4. Add or reconfigure the Proflame2 integration in Home Assistant.
 
@@ -39,6 +39,24 @@ substitutions:
 
 An already-flashed device retains its selected path, so change the entity once
 in Home Assistant when moving an existing device to FIFO.
+
+## ESP32 Board and Flash Settings
+
+The generated `variant: esp32s3` selects the same ESP32-S3 chip family as the
+older `board: esp32-s3-devkitc-1` example. Keep the generated variant and ESP-IDF
+settings.
+
+**Flash size:** Keep the value ESPHome Builder generated. The DevKit preset in
+this example supplies `8MB`. Proflame2 also builds with ESPHome's `4MB` default,
+so leave the line omitted if your working configuration already omits it.
+You can select `16MB` on a board that has 16 MB of flash, as specified for the
+LilyGO T-Embed CC1101, but Proflame2 does not require it. In ESPHome 2026.8.2,
+the extra space gives firmware and OTA updates larger slots. The partition
+that stores preferences stays the same size, so this change does not improve
+wear leveling for saved settings. Changing the flash layout on an existing
+device requires a USB flash to install the new partition table.
+[ESPHome ESP32 settings](https://esphome.io/components/esp32/) ·
+[LilyGO hardware specifications](https://wiki.lilygo.cc/products/t-embed-series/t-embed-cc1101/)
 
 ## Release Pinning
 
