@@ -205,12 +205,14 @@
       <section class="steps" aria-label="Setup steps">
         <div class="step">
           <strong>1. Create device</strong>
-          Create a new ESP32 device in ESPHome Builder so it generates your
-          local secrets and starter YAML.
+          Create a new ESP32 device in ESPHome Builder. Move credentials
+          into ESPHome Secrets and set up wireless update protection before
+          copying the device YAML. See the
+          <a href="https://github.com/jeffgregx2/HACS-Proflame2/blob/main/docs/lilygo_cc1101_builder_yaml.md#move-credentials-into-esphome-secrets">Secrets and OTA setup instructions</a>.
         </div>
         <div class="step">
           <strong>2. Paste YAML</strong>
-          Paste the full generated YAML into the input box below.
+          Paste the complete device YAML with its !secret references into the input box below.
         </div>
         <div class="step">
           <strong>3. Add support</strong>

@@ -49,15 +49,23 @@ metal, Wi-Fi placement, and local interference can change the reliable range.
 ## Setup Overview
 
 The LilyGO controller requires firmware compatible with the Proflame2
-integration installed in Home Assistant. Setup has five main parts:
+integration installed in Home Assistant.
+
+ESPHome Builder creates and installs the software that runs on your LilyGO.
+If you don't have it yet, [install ESPHome Builder](https://esphome.io/install/).
+Home Assistant's ESPHome integration connects to the LilyGO after it is set up.
+
+Setup has five main parts:
 
 1. Install the [Proflame2 Home Assistant integration](../README.md#installation).
-2. Create a new ESPHome device. This creates the device YAML configuration file
-   you need for the next steps.
-3. Use the LilyGO YAML helper to update the device YAML configuration file.
-4. Build and deploy the firmware to the LilyGO. The first install normally uses
+2. [Create The ESPHome Device](#create-the-esphome-device) to generate the
+   device YAML configuration file.
+3. [Update the ESPHome YAML](#update-the-esphome-yaml) using the LilyGO YAML helper.
+4. [Build and install the firmware](#build-and-deploy) on the LilyGO. The first install normally uses
    USB; later updates should use Over-The-Air (OTA) updates via Wi-Fi.
-5. Add the LilyGO-backed fireplace in Home Assistant and run guided learning.
+5. [Add the LilyGO to Home Assistant](#add-the-esphome-device-to-home-assistant),
+   then [add your fireplace](#add-the-fireplace-in-home-assistant) and learn the
+   original remote.
 
 ### Home Assistant and ESPHome Builder versions
 
@@ -79,19 +87,28 @@ integration and does not require an upgrade.
 Using ESPHome Builder, add a new device so ESPHome creates the device YAML
 configuration file for your Home Assistant installation.
 
-1. In Home Assistant, open ESPHome Builder.
-2. Select `+ New Device`.
-3. Select `New Device Setup` and continue.
-4. Enter a name such as `Fireplace-LilyGO`, then select `Next`.
-5. Select `ESP32-S3` as the device type.
-6. Continue through the ESPHome Builder prompts. If the LilyGO is connected to
-   the computer by USB, ESPHome may proceed directly to compiling and flashing
-   the generated starter firmware.
-7. When the device has been created, select `EDIT` to open the YAML
-   configuration file.
+The steps below use ESPHome Builder **2026.8.2**. Earlier versions may show the
+name and board prompts in a different order.
 
-Avoid spaces and tabs in the ESPHome device name. The name is also used for the
-device hostname, such as `Fireplace-LilyGO.local`.
+1. In Home Assistant, open ESPHome Builder.
+2. Select **Create Device**, then **Create new project**.
+3. Under **Select your board**, choose **ESP32-S3**.
+4. Plug the LilyGO into the computer running your browser using a USB data
+   cable. Select **Connect your board** and choose the USB port for your LilyGO.
+   On macOS, use **Google Chrome** for this step. The USB port picker does not
+   work in Safari on macOS.
+   If it appears only briefly, reconnect the cable with the port picker open.
+5. When prompted to pick your specific board, search for and select
+   **ESP32-S3 DevKitC-1 (Espressif)**.
+6. Under **Name your device**, use a name that identifies the room, such as
+   `Living-Room-Fireplace`, then select **Finish setup**.
+7. When the device has been created, select `EDIT` to open the YAML
+   configuration file. See the [example Builder YAML and Secrets instructions](lilygo_cc1101_builder_yaml.md)
+   for what it should look like and how to move credentials into Secrets
+   before using the helper or sharing your YAML.
+
+Builder derives the configuration YAML filename and network hostname from
+the `esphome.name` stored in the YAML file.
 
 ESPHome's guide for creating devices in Home Assistant is here:
 https://esphome.io/guides/getting_started_hassio/
@@ -103,43 +120,34 @@ device YAML configuration file:
 
 1. In ESPHome Builder, open the YAML editor for the device you created in the
    prior step.
-2. Select all of the YAML text and copy it.
+2. Complete the [ESPHome Secrets and OTA setup](lilygo_cc1101_builder_yaml.md#move-credentials-into-esphome-secrets)
+   and check that every `!secret` reference has a value. Then select all of the
+   device YAML and copy it.
 3. Open the
    [LilyGO YAML helper](https://jeffgregx2.github.io/HACS-Proflame2/tools/lilygo-yaml-helper.html).
 4. Paste the copied YAML into the left text box in the helper.
 5. Select `Add LilyGO Proflame2 support`.
 6. Copy the generated YAML from the right text box.
 7. Return to the ESPHome Builder YAML editor.
-8. Select all of the existing YAML text.
+8. Select all of the existing YAML text - you will replace the entire
+   configuration with the updated YAML from the helper.
 9. Paste the changed YAML from the helper.
 10. Save the YAML in ESPHome Builder.
 
-The helper preserves the ESPHome-generated `api`, `ota`, `wifi`, `logger`, and
-device identity settings. It also sets the ESP32 framework to ESP-IDF to support
-retained crash reporting, adds the Proflame2 package references, and
-adds a restart switch if one is not already present.
+The helper preserves your `api`, `ota`, `wifi`, `logger`, and device identity
+settings. It ensures the configuration uses ESP-IDF and adds the Proflame2
+package references and a restart switch.
 
-## Firmware Framework
+If the helper reports missing `api`, `ota`, or `wifi` sections, verify that you
+have the complete device YAML from ESPHome Builder and paste it into the
+helper again.
 
-Use ESP-IDF for the current LilyGO firmware. In the existing `esp32:` section,
-verify this setting before rebuilding:
+If you are upgrading an existing LilyGO configuration that uses Arduino, see
+the [ESP-IDF migration instructions](lilygo_cc1101_manual_yaml.md#esp-idf-migration).
 
-```yaml
-esp32:
-  board: esp32-s3-devkitc-1
-  framework:
-    type: esp-idf
-```
-
-Keep the existing board selection and other device settings unless they are
-incorrect. Updating `proflame2_package_ref` alone does not change the framework
-in your device YAML. The public YAML helper follows the stable `main` branch;
-when testing a newer prerelease, check the framework setting even if the helper
-created the YAML. Older helper output may need this manual correction.
-
-ESP-IDF enables retained crash reporting on supported ESPHome builds. See the
-[manual setup guide](lilygo_cc1101_manual_yaml.md) for migration and diagnostic
-details.
+If you prefer to edit the YAML yourself, use the
+[manual YAML overlay](../esphome/examples/lilygo_cc1101_overlay.yaml) and
+follow the [manual setup instructions](lilygo_cc1101_manual_yaml.md).
 
 ## Radio Band
 
@@ -160,73 +168,6 @@ then rebuild and install again.
 A LilyGO can use only one radio band at a
 time, so fireplaces on different bands need separate LilyGO controllers.
 
-To manually update your YAML file instead, see
-[manual LilyGO YAML setup](lilygo_cc1101_manual_yaml.md).
-
-## Reliable Transmission
-
-The default settings are intended for normal use; most users should not need to
-adjust them. Starting with v0.7.0-beta4, LilyGO uses these defaults:
-
-| Setting | Default | Where to change it |
-| --- | --- | --- |
-| `proflame2_diagnostic_repeat_count_override` | `10` | ESPHome device YAML, under `substitutions:`; rebuild and install afterward |
-| Delayed Retransmission | OFF | The ESPHome device's configuration controls in Home Assistant |
-
-### Why Commands Are Repeated
-
-One press on a native remote sends several copies of the same command in rapid
-succession. Our captured native remote sends five copies in one burst; later
-duplicate bursts were observed about 15-16 seconds apart. That timing should not
-be assumed for every remote model. Copies within a burst and a later repeat of
-the whole burst are two different things.
-
-Earlier stable LilyGO firmware also sent five copies, but did not send a later
-repeat burst. Extensive repeated testing found that the fireplace occasionally
-ignored a command even when an SDR running rtl_433 decoded it correctly. A
-successful transmission or decode does not confirm that the fireplace received
-and acted on the command.
-
-### Ten Copies Per Command
-
-Increasing the number of copies from five to ten appeared to meaningfully
-improve fireplace reception in testing. This is now the default, so no YAML
-change is needed unless you previously configured a different override.
-
-The tradeoff is roughly twice the transmission time: about 0.8 seconds for a
-legacy remote profile and 1.15 seconds for an extended profile. LilyGO cannot
-listen to the native remote during that burst, and the radio cannot start
-another transmission until the current one finishes. See
-[Using the original remote](#using-the-original-remote) for overlapping changes.
-
-### Optional Delayed Retransmission
-
-When enabled, **Delayed Retransmission** sends the whole command burst again
-about two seconds after the first burst finishes, unless newer activity cancels
-it. This is separate from the ten copies sent within each burst; the two-second
-interval is LilyGO's retry timing, not the native remote timing measured above.
-
-The successful ten-copy tests did not require this extra burst, so the default
-is OFF. It remains available for troubleshooting intermittent reception. The
-switch returns to OFF when the controller reboots. Neither setting guarantees
-reception; controller placement, range, and interference still matter.
-
-## Using The Original Remote
-
-LilyGO cannot listen to the original remote while it is transmitting.
-**Delayed Retransmission** is OFF by default. When enabled, an HA command can produce a second transmit
-burst about two seconds after the first finishes. LilyGO listens between the
-bursts, but a remote command overlapping either burst may be missed or collide
-at the fireplace. A remote command received before the retry cancels that retry;
-a command that LilyGO cannot hear cannot cancel it.
-
-Avoid making conflicting changes through HA and the remote at the same time.
-The fireplace does not acknowledge commands, so HA and the LilyGO display show
-the last commanded or observed state, not independently confirmed fireplace
-state. The ESPHome device's **Delayed Retransmission** switch can disable the
-extra burst for troubleshooting, but the first burst still prevents listening
-while it is being sent.
-
 ## Build And Deploy
 
 After updating the YAML:
@@ -240,27 +181,31 @@ After updating the YAML:
 
 After the firmware is installed and the LilyGO is online, you should not need
 USB for normal firmware updates. For future updates, select `Install` and then
-choose `Wireless` to build and deploy using Over-The-Air (OTA) updates via
-Wi-Fi.
-
-If the YAML helper reports missing `api`, `ota`, or `wifi` sections, redo
-[Update The ESPHome YAML](#update-the-esphome-yaml) and make sure you copy the
-full YAML configuration file from ESPHome Builder.
+choose `On the network` or `Wireless` to build and deploy using Over-The-Air
+(OTA) updates via Wi-Fi.
 
 ## Add The ESPHome Device To Home Assistant
 
-After the LilyGO firmware is online, add the ESPHome device to Home Assistant:
+Once the LilyGO is online in ESPHome Builder, open **Settings → Devices &
+services** in Home Assistant. If the LilyGO appears under **Discovered**,
+select **Add** and follow the prompts. If it is already listed under the
+ESPHome integration, continue to the fireplace setup.
 
-1. Open Settings -> Devices & services -> ESPHome.
-2. Select `Add device`.
-3. For `Host`, enter the ESPHome device name with `.local` added, such as
-   `Fireplace-LilyGO.local`.
-4. Leave the port unchanged.
-5. Select `Submit`.
-6. Confirm the ESPHome device is online in Home Assistant.
+If Home Assistant did not discover the LilyGO automatically:
 
-If `.local` discovery does not work in your network, use the LilyGO IP address
-instead.
+1. Open the **ESPHome** integration and select **Add device**. If ESPHome
+   is not in your list yet, select **Add Integration** and search for **ESPHome**.
+2. For **Host**, enter the `esphome.name` from your device YAML with `.local`
+   added. For the `living-room-fireplace` name shown in the
+   [example YAML](lilygo_cc1101_builder_yaml.md), enter
+   `living-room-fireplace.local`. If that address does not work, use the
+   LilyGO's IP address instead.
+3. Leave the port unchanged and select **Submit**.
+
+If Home Assistant asks for an encryption key, enter the LilyGO's **API
+encryption key** from ESPHome Builder's **Secrets**. In the example, that
+entry is `living_room_fireplace_api_key`. Confirm the LilyGO is connected
+in Home Assistant before adding the fireplace.
 
 ## Add The Fireplace In Home Assistant
 
@@ -268,25 +213,43 @@ After the ESPHome device is available in Home Assistant:
 
 1. Open Settings -> Devices & services -> Proflame 2 Fireplace.
 2. Select `Add entry`.
-3. Select `Learn from remote`.
+3. Select `Learn from remote (Recommended)`.
 4. Enter the fireplace name. This is the name visible in Home Assistant.
-5. Enter a fireplace short name. Controllers with displays, such as the LilyGO,
-   show this shorter name on the display.
+5. Enter a **Display short name**, such as `LIVING`, for the LilyGO screen.
 6. Select `LilyGO T-Embed CC1101` as the `Controller Type`. This tells the
    Proflame2 integration what kind of controller you are using.
 7. Select `Submit`.
 8. Select the matching ESPHome device when prompted. This is the device name you
-   created earlier in ESPHome, such as `Fireplace-LilyGO`.
+   created earlier in ESPHome, such as `Living-Room-Fireplace`.
 9. Start guided learning.
 10. Hold the original remote within about 3 feet of the LilyGO controller.
 11. Follow the prompts and press the requested buttons on the original remote.
-12. Select the fireplace features your installation supports.
-13. Validate Power, Flame, Fan, and any other enabled controls.
+12. Select the fireplace features your installation supports and select **Submit**.
+13. Review [Optional settings](add_fireplace_profile.md#optional-settings) and
+    select **Submit** to save the fireplace. Then [check that it works](#check-that-it-works).
 
-If normal guided learning cannot learn your remote, use the
-[rtl_433 Learning ID helper](Using_rtl_433_for_learning.md). The LilyGO still
-controls the fireplace and Active Listening after setup; the SDR and helper
-are only needed to generate the Learning ID.
+If you are having trouble learning your remote, you can optionally try the
+[rtl_433 Learning ID helper](Using_rtl_433_for_learning.md) for more options.
+
+## Reliable Transmission
+
+Keep the default transmission settings for normal use. If the fireplace
+sometimes misses commands from Home Assistant, first try moving the LilyGO
+closer to it. If commands are still missed, try **Delayed Retransmission**
+in the LilyGO's ESPHome device controls in Home Assistant. It sends the
+command again after about two seconds. LilyGO firmware v0.7.2 and earlier did
+not save this setting across restarts.
+
+## Using The Original Remote
+
+Wait for a Home Assistant command to finish before using the original remote.
+The LilyGO cannot hear the remote while it is sending a command. If
+**Delayed Retransmission** is enabled, the same applies when the LilyGO sends
+the command again.
+
+Home Assistant and the LilyGO display show the last settings sent or heard.
+The fireplace does not report whether it acted on the command, so check the
+fireplace itself if something looks wrong.
 
 ## Active Listening
 
@@ -296,24 +259,24 @@ original remote changes the fireplace. It is enabled by default for LilyGO.
 Important behavior:
 
 - Only the learned fireplace is reported to Home Assistant.
-- Fireplace commands from Home Assistant take priority over listening.
+- Transmitting fireplace commands from Home Assistant takes priority over listening.
 - You can disable active listening from the Proflame2 options or LilyGO device
   controls if needed.
 
-## Validation
+<a id="validation"></a>
 
-If Proflame2 reports that required telemetry entities are disabled, open
-**Settings → Devices & services → ESPHome**, select the linked LilyGO device,
-and enable the entities named in the error. Allow ESPHome to reload and reconnect.
-These diagnostic entities are enabled by default. Re-enabling them does not
-require re-learning the remote or updating the controller firmware.
+## Check That It Works
 
-After setup, validate:
+1. Use Home Assistant to turn the fireplace on and off. Check that the
+   fireplace responds, then try the other controls you enabled.
+2. Make a change with the original remote. Check that the fireplace responds
+   and that Home Assistant shows the change.
+3. Repeat both checks with the LilyGO in the spot where you plan to leave it.
 
-- LilyGO commands are accepted by the fireplace.
-- The original remote still controls the fireplace.
-- Home Assistant updates when the original remote is used.
-- The controller remains reliable from its installed location.
+If Proflame2 says that required diagnostic sensors are disabled, open
+**Settings → Devices & services → ESPHome**, select the LilyGO, and enable
+the sensors named in the message. Wait for the LilyGO to reconnect. You can
+then retry the controls without relearning the remote or updating the firmware.
 
 ## Advanced Details
 

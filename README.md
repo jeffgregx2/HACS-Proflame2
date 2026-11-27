@@ -33,11 +33,10 @@ LilyGO is a full-featured Proflame2 controller with a built-in display that show
 
 ![LilyGO Controller](docs/images/LilyGO-Display.png)
 
-Note: ESPHome Builder is required in order to configure the LilyGO firmware.
-The LilyGO setup guide includes a browser YAML helper that updates the ESPHome
-Builder generated YAML for Proflame2.
+Setup guide: [LilyGO controller](docs/lilygo_cc1101_controller.md)
 
-Setup guide: [LilyGO CC1101 controller](docs/lilygo_cc1101_controller.md)
+This guide walks you through setting up the LilyGO in ESPHome Builder and
+connecting it to the Proflame2 fireplace integration in Home Assistant.
 
 ### YardStick One
 
@@ -89,18 +88,19 @@ Home Assistant, then add the `Proflame2` integration.
 
 Once the Proflame2 integration is installed in Home Assistant, it is easy to add a fireplace:
 
-1. Choose a controller: LilyGO T-Embed CC1101 or YardStick One.
-2. Follow the controller setup guide linked above.
-3. Add the `Proflame2` integration in Home Assistant.
-4. Choose a setup option. Most users should choose `Learn from remote`.
-5. For LilyGO, select the matching ESPHome device when prompted. For YardStick,
+1. Follow the setup guide for your controller:
+   [LilyGO T-Embed CC1101](docs/lilygo_cc1101_controller.md) or
+   [YardStick One](docs/yardstick_controller.md).
+2. Add the `Proflame2` integration in Home Assistant.
+3. Choose a setup option. Most users should choose `Learn from remote`.
+4. For LilyGO, select the matching ESPHome device when prompted. For YardStick,
    choose the fireplace's RF band (315 or 433 MHz).
-6. Start guided learning.
-7. Hold the original remote within about 3 feet of the controller during
+5. Start guided learning.
+6. Hold the original remote within about 3 feet of the controller during
    learning.
-8. Follow the prompts and press the requested buttons on the original remote.
-9. Select the fireplace features your installation supports.
-10. Validate basic controls from Home Assistant.
+7. Follow the prompts and press the requested buttons on the original remote.
+8. Select the fireplace features your installation supports.
+9. Validate basic controls from Home Assistant.
 
 When you choose **Learn from remote**, setup asks you to press specific buttons
 on your original fireplace remote to learn its control codes. A functioning

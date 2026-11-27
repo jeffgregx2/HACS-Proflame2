@@ -187,16 +187,64 @@ payload. Its job is to reproduce the RF waveform.
 
 The working LilyGO TX path is `proflame_native_groups` with
 `native_remote` timing and `continuous_tx` repeat boundaries. A command is sent
-as one RF burst containing five native repeats, not as five independent service
-calls. This matches the fireplace behavior and lets `rtl_433` observe one
-logical Proflame2 command.
+as one RF burst containing multiple copies, with ten copies by default.
+This lets `rtl_433` observe one logical Proflame2 command.
 
 The timing-critical transmit loop is intentionally monolithic. The order of
 preload writes, enter-TX, TX-ready waits, scheduled GDO writes, repeat
 boundaries, and set-idle calls is RF-visible. Do not refactor the inner timing
 loop without scope/rtl_433/fireplace validation.
 
-### Firmware TX Coverage
+### Command Repeats and Delayed Retransmission
+
+The default settings are intended for normal use; most users should not need to
+adjust them. Starting with v0.7.0-beta4, LilyGO uses these defaults:
+
+| Setting | Default | Where to change it |
+| --- | --- | --- |
+| `proflame2_diagnostic_repeat_count_override` | `10` | ESPHome device YAML, under `substitutions:`; rebuild and install afterward |
+| Delayed Retransmission | OFF | The ESPHome device's configuration controls in Home Assistant |
+
+### Why Commands Are Repeated
+
+One press on a native remote sends several copies of the same command in rapid
+succession. Our captured native remote sends five copies in one burst; later
+duplicate bursts were observed about 15-16 seconds apart. That timing should not
+be assumed for every remote model. Copies within a burst and a later repeat of
+the whole burst are two different things.
+
+Earlier stable LilyGO firmware also sent five copies, but did not send a later
+repeat burst. Extensive repeated testing found that the fireplace occasionally
+ignored a command even when an SDR running rtl_433 decoded it correctly. A
+successful transmission or decode does not confirm that the fireplace received
+and acted on the command.
+
+### Ten Copies Per Command
+
+Increasing the number of copies from five to ten appeared to meaningfully
+improve fireplace reception in testing. This is now the default, so no YAML
+change is needed unless you previously configured a different override.
+
+The tradeoff is roughly twice the transmission time: about 0.8 seconds for a
+legacy remote profile and 1.15 seconds for an extended profile. LilyGO cannot
+listen to the native remote during that burst, and the radio cannot start
+another transmission until the current one finishes. See
+[Using the original remote](lilygo_cc1101_controller.md#using-the-original-remote) for overlapping changes.
+
+### Optional Delayed Retransmission
+
+When enabled, **Delayed Retransmission** sends the whole command burst again
+about two seconds after the first burst finishes, unless newer activity cancels
+it. This is separate from the ten copies sent within each burst; the two-second
+interval is LilyGO's retry timing, not the native remote timing measured above.
+
+The successful ten-copy tests did not require this extra burst, so the default
+is OFF. It remains available for troubleshooting intermittent reception. The
+switch restores its last saved setting at boot and defaults to OFF if no
+setting has been saved. Neither setting guarantees
+reception; controller placement, range, and interference still matter.
+
+## Firmware TX Coverage
 
 Run `make firmware-unit-test` to compile and execute the transport-only C++
 TX helpers on the host with `gcov` coverage enabled. The test verifies the
