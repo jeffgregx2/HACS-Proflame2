@@ -157,7 +157,7 @@ def test_overlay_uses_esp_idf_framework() -> None:
 
 def test_documented_lilygo_framework_examples_use_esp_idf() -> None:
     paths = (
-        ROOT / "docs/lilygo_cc1101_controller.md",
+        ROOT / "docs/lilygo_cc1101_builder_yaml.md",
         ROOT / "docs/lilygo_cc1101_manual_yaml.md",
         ROOT / "esphome/README.md",
     )

@@ -253,15 +253,12 @@ class PublicESPHomeEndpoint:
                 }:
                     self.invalidate()
 
-        async def entry_changed(_hass, _entry):
-            self.invalidate()
-
+        # ESPHome's options flow handles its own reload and rejects update listeners.
         self._unsubscribers = [
             self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed),
             self.hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, device_changed),
             self.hass.bus.async_listen("service_registered", service_changed),
             self.hass.bus.async_listen("service_removed", service_changed),
-            entry.add_update_listener(entry_changed),
         ]
         # Available on newer HA; older supported versions still emit entity
         # availability/service removal events and are checked on each operation.
