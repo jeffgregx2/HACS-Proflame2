@@ -631,7 +631,7 @@ class Proflame2ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         corrective_action = (
             not self._extended_diagnostic_active
             and self._learn_prompt_index >= 3
-            and (self._learn_session.prompt_label == "ensure_power_on" or not capture_result.state.power)
+            and (self._learn_session.prompt_label == "ensure_power_on" or not capture_result.frame.cmd1 & 0x01)
         )
         # Corrective packets remain derivation evidence, but don't complete a flame step.
         if not corrective_action:
@@ -898,7 +898,7 @@ class Proflame2ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             and self._learn_prompt_index >= 3
             and self._learn_session is not None
             and self._learn_session.last_observed_packet is not None
-            and not self._learn_session.last_observed_packet.state.power
+            and not self._learn_session.last_observed_packet.frame.cmd1 & 0x01
         )
 
     def _learn_progress_placeholders(self) -> dict[str, str]:

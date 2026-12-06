@@ -89,6 +89,16 @@ CONTROLLER_RECOVERY_GRACE_SECONDS = 2.0
 _RETAINED_OFF_CONTROL_KEYS = frozenset({CONF_FAN, CONF_LIGHT, CONF_FRONT, CONF_AUX, CONF_CPI})
 
 
+class _ThermostatControlBlocked(HomeAssistantError):
+    """The native remote owns fireplace control."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Fireplace Thermostat or SMART mode is active - only the original remote can be used at this time. "
+            "To enable Home Assistant control, use the original remote to turn these settings OFF."
+        )
+
+
 @dataclass(frozen=True)
 class _PreparedSendRequest:
     """Packet and context prepared for one already-validated control request."""
@@ -1348,6 +1358,8 @@ def _ensure_runtime_entry_accepts_actions(runtime_entry: Proflame2RuntimeEntry) 
         raise HomeAssistantError("Controller RF band is changing; try again after configuration finishes.")
     if runtime_entry.radio_configuration_error:
         raise HomeAssistantError(runtime_entry.radio_configuration_error)
+    if runtime_entry.native_thermostat_active:
+        raise _ThermostatControlBlocked
 
 
 async def async_execute_set_state(
@@ -1531,6 +1543,14 @@ async def _async_transmit_requested_state(
         send_result = await _async_send_prepared_request(runtime_entry, prepared_request)
     except RefreshSkipped:
         raise
+    except _ThermostatControlBlocked:
+        # The native observation arrived during RX handoff. Resume listening
+        # so a later manual packet can restore HA control.
+        try:
+            await async_sync_runtime_rx_policy(runtime_entry)
+        except Exception:
+            _LOGGER.debug("Proflame2 could not restore RX after blocking a thermostat command", exc_info=True)
+        raise
     except asyncio.TimeoutError as exc:
         _mark_send_failed(
             runtime_entry,
@@ -1668,8 +1688,11 @@ async def _async_begin_send_execution(
     if not runtime_entry.control_intents.owns(intent):
         raise HomeAssistantError("Control sequence ended before transmission started.")
 
-    if source == SOURCE_REFRESH and current_refresh_state(runtime_entry) != requested_state:
-        raise RefreshSkipped
+    if source == SOURCE_REFRESH:
+        if current_refresh_state(runtime_entry) != requested_state:
+            raise RefreshSkipped
+    elif runtime_entry.native_thermostat_active:
+        raise _ThermostatControlBlocked
     runtime_entry.last_send_result = None
     runtime_entry.last_error = None
     runtime_entry.sending_in_progress = True

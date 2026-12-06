@@ -27,7 +27,7 @@ def learning_command_key(frame: ProflameFrame) -> tuple[int, int]:
 
 
 def thermostat_mode_active(frame: ProflameFrame) -> bool:
-    """Recognize thermostat ON and SMART, including SMART's set power bit."""
+    """Recognize thermostat ON and SMART regardless of CMD1 bit 0."""
     return bool(frame.cmd1 & 0x02)
 
 

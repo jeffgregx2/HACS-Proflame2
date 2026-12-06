@@ -156,8 +156,9 @@ def state_from_frame(frame: ProflameFrame) -> FireplaceState:
     semantic fireplace state.
     """
 
+    # Either thermostat mode keeps the fireplace on even while the burner is idle.
     state = FireplaceState(
-        power=bool(frame.cmd1 & 0x01),
+        power=bool(frame.cmd1 & 0x03),
         thermostat=bool(frame.cmd1 & 0x02),
         light=(frame.cmd1 >> 4) & 0x07,
         cpi=bool(frame.cmd1 & 0x80),
