@@ -78,7 +78,7 @@ def test_real_extended_state_decode_and_manual_tx(capture: dict) -> None:
     frame = _frame(capture["words"])
     profile = _profile(frame)
     state = decode_state(frame, profile)
-    assert state.power == bool(frame.cmd1 & 1)
+    assert state.power is bool(frame.cmd1 & 3)
     assert state.flame == frame.cmd2 & 7
     if state.thermostat or (state.power and state.flame == 0):
         # Observed native states are not necessarily supported HA commands.
@@ -143,7 +143,7 @@ def test_extended_learning_rejects_inconsistent_fixed_control_bits(fixed_bit: in
 
 
 @pytest.mark.parametrize("thermostat", [False, True])
-def test_extended_flame_zero_does_not_rewrite_native_power_bit(thermostat: bool) -> None:
+def test_extended_flame_zero_preserves_power_in_manual_and_thermostat_modes(thermostat: bool) -> None:
     words = list(WILLY[25]["words"])
     if thermostat:
         words[3] |= 0x02

@@ -78,6 +78,7 @@ def current_refresh_state(entry: Proflame2RuntimeEntry) -> FireplaceState | None
     if (
         entry.shutting_down
         or entry.learning_in_progress
+        or entry.native_thermostat_active
         or entry.radio_configuration_in_progress
         or entry.radio_configuration_error is not None
         or entry.backend is None

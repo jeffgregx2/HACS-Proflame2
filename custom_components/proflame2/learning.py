@@ -522,20 +522,18 @@ async def async_capture_next_learning_packet(
         if failure is not None:
             return failure
 
-        if (
-            session.prompt_label == "ensure_power_on"
-            and not packet.frame.cmd1 & 0x01
-            and not (packet.frame.is_extended and thermostat_mode_active(packet.frame))
-        ):
+        if not session.diagnostic_capture:
+            transition = _observe_learning_mode(session, packet)
+            if transition is not None:
+                return transition
+            if session.waiting_for_manual:
+                continue
+
+        if session.prompt_label == "ensure_power_on" and not packet.frame.cmd1 & 0x01:
             # OFF repeats do not satisfy a power prerequisite or restart its deadline.
             continue
 
-        if (
-            session.prompt_label in {"flame_down", "cmd2_change"}
-            and not packet.state.power
-            and not session.waiting_for_manual
-            and not (packet.frame.is_extended and thermostat_mode_active(packet.frame))
-        ):
+        if session.prompt_label in {"flame_down", "cmd2_change"} and not packet.frame.cmd1 & 0x01:
             # Even a duplicate OFF packet makes a flame instruction inapplicable.
             if packet.frame.is_extended:
                 session.last_manual_command = learning_command_key(packet.frame)
@@ -546,6 +544,12 @@ async def async_capture_next_learning_packet(
             if result is not None:
                 return result
             continue
+
+        if session.last_manual_command is not None and not session.diagnostic_capture:
+            # Ignore repeats of the legacy command that exited thermostat mode.
+            if learning_command_key(packet.frame) == session.last_manual_command:
+                continue
+            session.last_manual_command = None
 
         frame_key = _learning_frame_key(packet)
         if frame_key in session._seen_frames:
@@ -586,13 +590,8 @@ def _validate_learning_observation(
 
 async def _capture_extended_manual_action(
     session: LearnSession, receive_timeout: float, packet: ProflamePacket
-) -> ProflamePacket | LearningModeTransition | None:
-    """Separate mode events and unchanged telemetry from prompted commands."""
-    transition = _observe_extended_learning_mode(session, packet)
-    if transition is not None:
-        return transition
-    if session.waiting_for_manual:
-        return None
+) -> ProflamePacket | None:
+    """Ignore unchanged extended controls even when telemetry changes."""
     command = learning_command_key(packet.frame)
     if command == session.last_manual_command:
         _log_learning_receive_heartbeat(
@@ -605,7 +604,7 @@ async def _capture_extended_manual_action(
     return await _accept_distinct_learning_packet(session, receive_timeout, packet, _learning_frame_key(packet))
 
 
-def _observe_extended_learning_mode(session: LearnSession, packet: ProflamePacket) -> LearningModeTransition | None:
+def _observe_learning_mode(session: LearnSession, packet: ProflamePacket) -> LearningModeTransition | None:
     """Observe validated mode changes before duplicate or action acceptance."""
     if thermostat_mode_active(packet.frame):
         if not session.waiting_for_manual:

@@ -229,7 +229,7 @@ def test_validated_entities_and_settling_configuration(
     trace = next(value for value in config["switch"] if value["name"] == "Radio Register Trace Logging")
     assert trace["entity_category"] == "diagnostic"
     retry = next(value for value in config["switch"] if value["name"] == "Delayed Retransmission")
-    assert retry["restore_mode"] == "ALWAYS_OFF"
+    assert retry["restore_mode"] == "RESTORE_DEFAULT_OFF"
     listener = next(value for value in config["select"] if value["name"] == "Active Listener RX Path")
     assert listener["entity_category"] == "config"
 

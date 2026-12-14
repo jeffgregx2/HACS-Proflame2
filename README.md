@@ -256,6 +256,17 @@ Assistant synchronized when another remote is used later.
 
 To change the Active Listening settings, open Settings -> Devices & services -> Proflame 2 Fireplace in Home Assistant and select the Gear icon next to your existing fireplace.  Select `Edit fireplace settings`, continue to **Optional settings**, then set `Enable active listening` to the desired value.
 
+### Thermostat & SMART mode interaction
+
+In **Thermostat ON** or **SMART** mode, the original remote sends commands to
+the fireplace automatically, even when you are not pressing buttons. Those
+commands can override Home Assistant settings. When Active Listening detects
+either mode, Proflame2 disables fireplace control from Home Assistant.
+
+To restore Home Assistant control, set **Thermostat** or **SMART** mode to
+**OFF** on the original remote. Control resumes when Active Listening detects
+that **Thermostat** or **SMART** mode has been turned **OFF**.
+
 ## Optional Inactivity Refresh
 
 Some fireplace versions require the original remote to transmit the current

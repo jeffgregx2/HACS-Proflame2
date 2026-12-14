@@ -153,6 +153,12 @@ class Proflame2RuntimeEntry:
     shutting_down: bool = False
     shutdown_reason: str | None = None
 
+    @property
+    def native_thermostat_active(self) -> bool:
+        """Use the latest native observation, including the state restored at startup."""
+        packet = self.last_observed_packet or self.last_packet
+        return packet is not None and packet.state.thermostat
+
 
 def _runtime_store(hass: HomeAssistant) -> Store[dict[str, Any]]:
     """Return the persistent store used for restored runtime state."""

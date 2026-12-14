@@ -1284,6 +1284,92 @@ async def _wait_for_listener_condition(predicate, *, timeout=0.5):
             await asyncio.sleep(0.001)
 
 
+@pytest.mark.parametrize("extended", [False, True], ids=["legacy", "extended"])
+async def test_active_listener_reports_thermostat_burner_state(hass, extended):
+    from custom_components.proflame2.const import (
+        CONF_EXTENDED_W4_BASE,
+        CONF_EXTENDED_W6,
+        CONF_EXTENDED_W7,
+        CONF_EXTENDED_W8,
+        CONF_PROTOCOL_VARIANT,
+        PROTOCOL_VARIANT_EXTENDED_10_WORD,
+    )
+    from custom_components.proflame2.protocol.ecc import build_extended_integrity_words, err1_for, err2_for
+    from custom_components.proflame2.protocol.packet import ProflameFrame
+    from custom_components.proflame2.rf.waveform import build_transmission_plan
+    from custom_components.proflame2.runtime import async_unload_runtime_entry, runtime_current_state
+
+    native = _fake_esphome_runtime_data()
+    linked = _add_linked_esphome_entry(hass, native)
+    device_id = _add_linked_esphome_device(hass, linked, identifier=("esphome", "thermostat-test"))
+    entry = _add_entry(
+        hass,
+        remote_id=0x123456,
+        options={CONF_ESPHOME_ENTRY_ID: linked.entry_id, CONF_ACTIVE_LISTENING: True},
+    )
+    if extended:
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_PROTOCOL_VARIANT: PROTOCOL_VARIANT_EXTENDED_10_WORD,
+                CONF_EXTENDED_W4_BASE: 0x04,
+                CONF_EXTENDED_W6: 21,
+                CONF_EXTENDED_W7: 22,
+                CONF_EXTENDED_W8: 0,
+            },
+        )
+    runtime = await async_setup_runtime_entry(hass, entry)
+    profile = runtime.remote_profile
+    observations = (
+        (0x57, 0x22, True),
+        (0x55, 0x26, True),
+        (0x56, 0x26, True),
+        (0x56, 0x20, True),
+        (0x54, 0x26, False),
+        (0x57, 0x22, True),
+        (0x57, 0x20, True),
+        (0x55, 0x20, True),
+        (0x54, 0x26, False),
+    )
+    try:
+        await async_start_active_listener(hass, runtime)
+        await _wait_for_listener_condition(lambda: native.active_listening_enabled)
+        for count, (cmd1, cmd2, power) in enumerate(observations, start=1):
+            if extended:
+                w6, w7, w8 = 21, 22, 0
+                integrity = build_extended_integrity_words(profile.serial_id, cmd1, cmd2, w6, w7, w8)
+                frame = ProflameFrame(profile.serial_id, cmd1, w6, cmd2, w7, (w8, *integrity))
+            else:
+                frame = ProflameFrame(
+                    profile.serial_id, cmd1, err1_for(cmd1, profile.ecc), cmd2, err2_for(cmd2, profile.ecc)
+                )
+            plan = build_transmission_plan(frame)
+            hass.bus.async_fire(
+                ESPHOME_RX_EVENT_TYPE,
+                {
+                    ATTR_DEVICE_ID: device_id,
+                    "schema_version": "2",
+                    "protocol": "proflame2",
+                    "event_kind": "pulse_capture",
+                    "payload_hex": plan.air_payload.hex(),
+                    "pcm_bit_length": str(plan.air_payload_bit_length - 1),
+                    "packet_count": str(count),
+                },
+            )
+            await _wait_for_listener_condition(
+                lambda frame=frame: (
+                    runtime.last_observed_packet is not None and runtime.last_observed_packet.frame == frame
+                )
+            )
+            state = runtime_current_state(runtime)
+            assert (state.power, state.flame, state.thermostat) == (power, cmd2 & 7, bool(cmd1 & 2))
+            assert (state.light, state.fan) == (5, 2)
+        assert all(name != "proflame2_tx_stateful" for name, _ in native.client.calls)
+    finally:
+        await async_unload_runtime_entry(hass, entry)
+
+
 @pytest.mark.parametrize(
     "failure",
     ["runtime_not_ready", "missing_action", "disconnected", "timeout", "offline_after_connect", "replaced_runtime"],

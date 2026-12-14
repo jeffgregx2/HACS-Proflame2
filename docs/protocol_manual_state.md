@@ -1,9 +1,18 @@
 # Proflame2 manual power and flame state
 
-Power and flame are independent fields: Cmd1 bit 0 is power and Cmd2 bits 0–2
-are flame. In the extended layout these are W4 and W5 respectively. Thermostat
-is Cmd1/W4 bit 1. This reference concerns manual mode; it does not add thermostat
-control.
+In manual mode, power and flame are independent. Cmd1 bit 0 is power and Cmd2
+bits 0–2 are flame. In the extended layout these are W4 and W5 respectively.
+
+When Cmd1/W4 bit 1 is set, bit 0 selects ordinary thermostat mode (0) or SMART
+(1). HA reports Power ON and shows the received flame level, including zero
+while the burner is idle. In the reported thermostat test, pressing Power OFF
+cleared both bits while retaining the selected manual flame level.
+[Issue #43](https://github.com/jeffgregx2/HACS-Proflame2/issues/43)
+
+While the latest accepted remote state shows Thermostat ON or SMART, HA
+continues to report observations and blocks fireplace command transmission,
+including Power ON/OFF. A subsequent accepted manual-mode packet restores
+HA control.
 
 ## Confirmed legacy flame-zero behavior
 

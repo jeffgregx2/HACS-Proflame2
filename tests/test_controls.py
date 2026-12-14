@@ -1588,6 +1588,109 @@ async def test_active_listening_updates_current_state_when_forced_in_tests(hass)
     assert primary.attributes["state_confidence"] == STATE_CONFIDENCE_OBSERVED
 
 
+_NATIVE_THERMOSTAT_ERROR = (
+    "Fireplace Thermostat or SMART mode is active - only the original remote can be used at this time. "
+    "To enable Home Assistant control, use the original remote to turn these settings OFF."
+)
+
+
+def _native_control_packet(runtime, cmd1, cmd2):
+    from custom_components.proflame2.protocol.ecc import err1_for, err2_for
+
+    profile = runtime.remote_profile
+    frame = ProflameFrame(profile.serial_id, cmd1, err1_for(cmd1, profile.ecc), cmd2, err2_for(cmd2, profile.ecc))
+    return ProflamePacket.from_frame(frame, source="observed_packet")
+
+
+@pytest.mark.parametrize("cmd1,cmd2", [(0x56, 0x20), (0x57, 0x26)], ids=["thermostat-idle", "smart-heating"])
+async def test_native_thermostat_blocks_fireplace_commands_until_manual_observation(hass, cmd1, cmd2):
+    from custom_components.proflame2.const import CONF_ALLOW_FLAME_OFF_WHEN_ON, CONF_PROFILES
+    from custom_components.proflame2.services import async_apply_observed_packet
+
+    entry = _add_entry(
+        hass,
+        options={
+            CONF_LIGHT: True,
+            CONF_FAN: True,
+            CONF_ALLOW_FLAME_OFF_WHEN_ON: True,
+            CONF_PROFILES: {"off": {"name": "Off", CONF_POWER: False, CONF_FLAME: 0}},
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = async_get_runtime_entries(hass)[entry.entry_id]
+    observed = _native_control_packet(runtime, cmd1, cmd2)
+    await async_apply_observed_packet(hass, runtime, observed)
+    power_entity = {"entity_id": _switch_entity_id(entry.title, "Power")}
+    commands = (
+        ("number", "set_value", {"entity_id": _number_entity_id(entry.title, "Light"), "value": 4}),
+        ("number", "set_value", {"entity_id": _number_entity_id(entry.title, "Fan"), "value": 3}),
+        ("switch", "turn_on", power_entity),
+        ("switch", "turn_off", power_entity),
+        (DOMAIN, "set_state", {CONF_POWER: False}),
+        (DOMAIN, "set_state", {CONF_POWER: True, CONF_FLAME: 2}),
+        (DOMAIN, "apply_profile", {"profile_id": "off"}),
+    )
+    for domain, service, data in commands:
+        with pytest.raises(HomeAssistantError) as error:
+            await hass.services.async_call(domain, service, data, blocking=True)
+        assert str(error.value) == _NATIVE_THERMOSTAT_ERROR
+    assert runtime_current_state(runtime) == observed.state
+    assert runtime.desired_state is None
+    assert runtime.backend.sent_packets == []
+
+    # A restart does not establish that the native remote left thermostat mode.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    runtime = async_get_runtime_entries(hass)[entry.entry_id]
+    with pytest.raises(HomeAssistantError) as error:
+        await hass.services.async_call(DOMAIN, "set_state", {CONF_POWER: False}, blocking=True)
+    assert str(error.value) == _NATIVE_THERMOSTAT_ERROR
+    assert runtime.backend.sent_packets == []
+
+    await async_apply_observed_packet(hass, runtime, _native_control_packet(runtime, 0x54, 0x26))
+    await hass.services.async_call(DOMAIN, "set_state", {CONF_POWER: True, CONF_FLAME: 2}, blocking=True)
+    assert len(runtime.backend.sent_packets) == 1
+    assert runtime.backend.sent_packets[0].state.flame == 2
+
+
+@pytest.mark.parametrize("during_handoff", [False, True], ids=["debounce", "rx-handoff"])
+async def test_native_thermostat_blocks_queued_fireplace_command(hass, monkeypatch, during_handoff):
+    from custom_components.proflame2 import services
+
+    hass.data.setdefault(DOMAIN, {})[DATA_CONTROL_DEBOUNCE_SECONDS] = 0.02
+    entry = _add_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = async_get_runtime_entries(hass)[entry.entry_id]
+    await services.async_apply_observed_packet(hass, runtime, _native_control_packet(runtime, 0x55, 0x26))
+    thermostat = _native_control_packet(runtime, 0x56, 0x20)
+    restored_rx = []
+    if during_handoff:
+
+        async def observe_during_stop(entry):
+            await services.async_apply_observed_packet(hass, entry, thermostat)
+
+        async def restore_rx(entry):
+            restored_rx.append(entry.config_entry_id)
+
+        monkeypatch.setattr(services, "_async_stop_rx", observe_during_stop)
+        monkeypatch.setattr(services, "async_sync_runtime_rx_policy", restore_rx)
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": _switch_entity_id(entry.title, "Power")}, blocking=True
+    )
+    assert runtime.control_intents.pending is not None
+    if not during_handoff:
+        await services.async_apply_observed_packet(hass, runtime, thermostat)
+    await hass.async_block_till_done()
+
+    assert runtime.backend.sent_packets == []
+    assert runtime_current_state(runtime) == thermostat.state
+    assert runtime.desired_state is None
+    assert runtime.control_intents.pending is None
+    assert runtime.control_intents.in_flight is None
+    assert runtime.last_error == _NATIVE_THERMOSTAT_ERROR
+    assert restored_rx == ([entry.entry_id] if during_handoff else [])
+
+
 async def test_control_actions_fail_quickly_when_runtime_entry_is_shutting_down(hass) -> None:
     """Controls should not stage or send new work once shutdown has started."""
 

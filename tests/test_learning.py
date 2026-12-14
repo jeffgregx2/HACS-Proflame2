@@ -820,31 +820,44 @@ async def test_extended_thermostat_is_not_a_completed_action():
     assert not session.packets
 
 
+@pytest.mark.parametrize("extended", [False, True], ids=["legacy", "extended"])
 @pytest.mark.parametrize("manual_mode", [0x80, 0x81])
-async def test_extended_learning_resumes_without_counting_mode_exit(manual_mode):
+async def test_learning_resumes_without_counting_mode_exit(manual_mode, extended):
     from custom_components.proflame2.learning import LearningModeTransition
+    from custom_components.proflame2.protocol.ecc import build_err_byte
+
+    def packet(cmd1, cmd2, **telemetry):
+        if extended:
+            return _extended_packet(cmd1=cmd1, cmd2=cmd2, **telemetry)
+        return _packet(
+            remote_id=0x123456,
+            cmd1=cmd1,
+            cmd2=cmd2,
+            err1=build_err_byte(cmd1, 5, 7),
+            err2=build_err_byte(cmd2, 1, 8),
+        )
 
     backend = FakeRFBackend()
     await backend.connect()
     session = LearnSession(backend=backend, step_timeout=0.05, receive_timeout=0.001)
-    initial = _extended_packet(cmd1=0x85, cmd2=6, w6=79, w7=255, w8=2)
+    initial = packet(0x85 if extended else 0x81, 6, w6=79, w7=255, w8=2)
     backend.queue_packets(initial)
     assert await async_capture_next_learning_packet(session) == initial
-    backend.queue_packets(_extended_packet(cmd1=0x86, cmd2=0))
+    backend.queue_packets(packet(0x86, 0))
     assert await async_capture_next_learning_packet(session) is LearningModeTransition.MANUAL_REQUIRED
-    backend.queue_packets(_extended_packet(cmd1=0x87, cmd2=0), _extended_packet(cmd1=manual_mode, cmd2=6))
+    restored = packet(manual_mode, 6)
+    backend.queue_packets(packet(0x87, 0), packet(0x86, 0), restored)
     assert await async_capture_next_learning_packet(session) is LearningModeTransition.MANUAL_RESTORED
     assert session.packets == [initial]
     # Both an exact delayed repeat and a units/temperature-only change must be
     # ignored, including for restore prompts. Only the last command changes controls.
     session.prompt_label = "restore_power_on"
-    backend.queue_packets(
-        _extended_packet(cmd1=manual_mode, cmd2=6),
-        _extended_packet(cmd1=manual_mode | 4, cmd2=6, w6=78, w7=0, w8=3),
-        _extended_packet(cmd1=0x81, cmd2=5),
-    )
-    packet = await async_capture_next_learning_packet(session)
-    assert packet.frame.cmd2 == 5
+    backend.queue_packets(restored)
+    if extended:
+        backend.queue_packets(packet(manual_mode | 4, 6, w6=78, w7=0, w8=3))
+    next_action = packet(0x81, 5)
+    backend.queue_packets(next_action)
+    assert await async_capture_next_learning_packet(session) == next_action
     assert len(session.packets) == 2
     assert not session.waiting_for_manual
     await backend.close()

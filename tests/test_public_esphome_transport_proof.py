@@ -20,10 +20,12 @@ from types import SimpleNamespace
 import pytest
 import voluptuous as vol
 import yaml
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.config_entries import ConfigEntryState, OptionsFlowWithReload
+from homeassistant.const import ATTR_DEVICE_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -34,7 +36,7 @@ from custom_components.proflame2.rf.esphome.contract import (
     ESPHomeTXRequest,
 )
 from custom_components.proflame2.rf.esphome.public_endpoint import ESPHomeControllerOfflineError
-from custom_components.proflame2.rf.esphome.transport import HomeAssistantESPHomeTransport
+from custom_components.proflame2.rf.esphome.transport import ESPHOME_RX_EVENT_TYPE, HomeAssistantESPHomeTransport
 
 ACTION_NAMES = (
     "proflame2_tx_stateful",
@@ -559,6 +561,82 @@ async def test_public_transport_missing_discovery_and_config_entry_reload(endpoi
     with pytest.raises(RuntimeError, match="endpoint changed|does not expose"):
         await task
     assert len(calls) == 1
+
+
+async def test_linked_esphome_options_save_and_transport_recovers_after_reload(endpoint, monkeypatch):
+    proof, entry, entities, calls = endpoint
+    hass = proof.hass
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("esphome", "proof-controller")},
+    )
+    await hass.async_block_till_done()
+    await proof.connect()
+    await proof.configure_radio(ESPHomeRadioConfig())
+    assert proof.connection_is_current
+
+    class ESPHomeOptions(OptionsFlowWithReload):
+        async def async_step_init(self, user_input=None):
+            if user_input is not None:
+                return self.async_create_entry(title="", data=user_input)
+            return self.async_show_form(step_id="init", data_schema=vol.Schema({vol.Required("subscribe_logs"): bool}))
+
+    async def create_flow(_manager, _entry_id, *, context=None, data=None):
+        return ESPHomeOptions()
+
+    @callback
+    def handle_action(call):
+        calls.append(call)
+
+    reloads = []
+
+    async def reload_controller(_manager, entry_id):
+        reloads.append(entry_id)
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+        for action in ACTION_NAMES:
+            hass.services.async_remove("esphome", f"proof_controller_{action}")
+        await hass.async_block_till_done()
+
+        entry.mock_state(hass, ConfigEntryState.LOADED)
+        for action in ACTION_NAMES:
+            hass.services.async_register("esphome", f"proof_controller_{action}", handle_action)
+        return True
+
+    manager = hass.config_entries
+    monkeypatch.setattr(type(manager.options), "async_create_flow", create_flow)
+    monkeypatch.setattr(type(manager), "async_reload", reload_controller)
+
+    form = await manager.options.async_init(entry.entry_id)
+    assert form["type"] is FlowResultType.FORM
+    result = await manager.options.async_configure(form["flow_id"], {"subscribe_logs": True})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["subscribe_logs"] is True
+    await hass.async_block_till_done()
+    assert reloads == [entry.entry_id]
+    assert not proof.connection_is_current
+
+    task = await start_send(proof)
+    publish(proof, entities, last_request_id="new-request", last_tx_result="ok", tx_success_count=8)
+    assert await task is True
+    await proof.set_active_listening(True)
+    assert [call.service for call in calls] == [
+        "proof_controller_proflame2_tx_stateful",
+        "proof_controller_proflame2_rx_set_active_listening",
+    ]
+    hass.bus.async_fire(
+        ESPHOME_RX_EVENT_TYPE,
+        {
+            ATTR_DEVICE_ID: device.id,
+            "schema_version": "1",
+            "protocol": "proflame2",
+            "event_kind": "rx_packet",
+            "payload_hex": "55" * 23,
+            "bit_count": "181",
+        },
+    )
+    event = await proof.receive_rx_event(timeout=0.3)
+    assert event is not None
+    assert event.raw_payload == b"\x55" * 23
 
 
 async def test_public_transport_dispatch_overhead_is_local(endpoint, record_property):
