@@ -34,6 +34,13 @@ jobs:
 
   esphome-validate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: baseline
+          - build: "2026.12.0"
+            esphome_version: "2026.12.0"
 
     steps:
       - name: Check out repository
@@ -45,15 +52,19 @@ jobs:
           python-version: "3.14"
 
       - name: Set up firmware host-test environment
+        if: matrix.build == 'baseline'
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r requirements-dev.txt
 
       - name: Run firmware host tests with coverage
+        if: matrix.build == 'baseline'
         run: make firmware-unit-test
 
-      - name: Validate and compile ESPHome example
+      - name: Validate and compile both LilyGO radio bands
+        env:
+          ESPHOME_VERSION: ${{ matrix.esphome_version }}
         run: make esphome-validate
 
       - name: Remove generated firmware outputs
