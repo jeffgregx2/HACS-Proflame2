@@ -72,7 +72,6 @@ bool RmtOokReceiver::begin(int gpio_num, std::string& error) {
   config.mem_block_symbols = SYMBOL_CAPACITY;
 #endif
   config.flags.allow_pd = false;
-  config.flags.io_loop_back = false;
 
   esp_err_t result = rmt_new_rx_channel(&config, &this->channel_);
   if (result != ESP_OK) {

@@ -15,6 +15,7 @@ RUFF ?= ./.venv/bin/ruff
 CLANG_FORMAT ?= ./.venv/bin/clang-format
 ESPHOME_PYTHON ?= ./.venv-esphome/bin/python
 ESPHOME_CLI ?= ./.venv-esphome/bin/esphome
+ESPHOME_VERSION ?=
 ESPHOME_EXAMPLE ?= esphome/validate_display_preset.yaml
 ESPHOME_STAGE_EXAMPLE ?= validate_display_preset.yaml
 ESPHOME_433_FIXTURE ?= tests/fixtures/esphome/validate_display_preset_433.yaml
@@ -51,7 +52,7 @@ format-cpp-check:
 
 esphome-setup:
 	test -x $(ESPHOME_PYTHON) || python3 -m venv .venv-esphome
-	$(ESPHOME_PYTHON) -m pip install -r requirements-esphome.txt
+	$(ESPHOME_PYTHON) -m pip install $(if $(ESPHOME_VERSION),esphome==$(ESPHOME_VERSION),-r requirements-esphome.txt)
 
 esphome-config esphome-config-433 esphome-config-invalid-rf-band esphome-compile esphome-compile-433 esphome-validate: esphome-setup
 	+bash tools/run_esphome_validation.sh _$@
