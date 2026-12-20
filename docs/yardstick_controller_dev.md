@@ -21,8 +21,8 @@ Legacy packet layout, ECC behavior, and transmit structure are derived from
 [SmartFire](https://github.com/johnellinwood/SmartFire). Use SmartFire and
 [custom_components/proflame2/rf/waveform.py](../custom_components/proflame2/rf/waveform.py)
 as the legacy references. Ten-word framing and serial-inclusive integrity are
-documented in the [extended protocol specification](issue_15_extended_protocol_design.md).
-The [YardStick extended support design](yardstick_extended_frame_support_design.md)
+documented in the [extended protocol specification](proflame2_rf_protocol.md).
+The [YardStick extended support design](issues/yardstick_extended_frame_support_design.md)
 records implementation boundaries and automated validation.
 
 ## rfcat Radio Configuration
@@ -98,7 +98,7 @@ control diversity. Units, setpoint, and room temperature can change without
 changing the derived identity. Shared manual-profile policy fixes Celsius and
 20-degree setpoint/room-temperature values during learning, HA profile loading,
 and Learning ID import/export. Original frames and imported IDs are validated
-before normalization. See the [Issue #32 policy](issue_32_learning_mode_design.md).
+before normalization. See the [Issue #32 policy](issues/issue_32_learning_mode_design.md).
 
 Guided learning pauses for thermostat/SMART mode and resumes the pending action
 when manual mode is observed. The convenience learning API also uses shared
@@ -158,13 +158,13 @@ backend, preserve that isolation boundary.
 The extended implementation passed the full software regression suite, including
 recorded packet replay, direct/worker transport tests, raw FIFO input through HA
 guided learning, and cancellation/controller-release checks. See the
-[completed validation record](yardstick_extended_frame_support_design.md#completed-software-validation).
+[completed validation record](issues/yardstick_extended_frame_support_design.md#completed-software-validation).
 Maintainer RF testing confirmed extended learning from a separate LilyGO
 transmitter, extended TX decoded by rtl_433 on both bands, and a 433-to-315 MHz
 change through HA followed by a correctly decoded control change. Legacy
 learning/control regression testing also passed. Actual extended-fireplace
 acceptance remains unverified. See the
-[hardware validation record](yardstick_extended_frame_support_design.md#maintainer-rf-validation).
+[hardware validation record](issues/yardstick_extended_frame_support_design.md#maintainer-rf-validation).
 
 After YardStick backend changes, validate at least:
 

@@ -111,7 +111,7 @@ offset as metadata only. `--gain-check` captures just Light 6 and Light 0.
 ## Further Reading
 
 - [Detailed capture and analysis procedures](waveform_diagnostics.md)
-- [Acquisition design and limitations](waveform_acquisition_design.md)
+- [Acquisition design and limitations](../issues/waveform_acquisition_design.md)
 - [Protocol observations and evidence limits](proflame2_waveform_observations.md)
 
 ## Deeper Offline Investigation

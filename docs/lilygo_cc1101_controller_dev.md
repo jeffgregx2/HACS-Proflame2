@@ -13,14 +13,10 @@ construction. The firmware is responsible for:
 - Emitting the exact transmit bitstream supplied by Home Assistant.
 - Capturing GDO0/RMT PCM windows for guided learning, with FIFO available as a
   rollback path.
-- Filtering active-listening packets against the learned serial/C/D profile.
-- Publishing only validated matching packets to Home Assistant.
+- Publishing bounded RMT captures for Home Assistant to validate against the learned profile.
+- Filtering legacy packets by serial and C/D profile on the FIFO fallback path.
 
-Packet layout, ECC behavior, and transmit structure are derived from
-[SmartFire](https://github.com/johnellinwood/SmartFire). This project does not
-try to be a second independent protocol specification; use SmartFire and
-[custom_components/proflame2/rf/waveform.py](../custom_components/proflame2/rf/waveform.py)
-as the packet-format references.
+The [Proflame2 RF Protocol](proflame2_rf_protocol.md) defines the legacy and extended wire formats, integrity checks and burst encoding. The tables below describe the LilyGO implementation of that protocol. Register definitions are in the [TI CC1101 data sheet](https://www.ti.com/lit/ds/symlink/cc1101.pdf).
 
 Measured timing observations and protocol-documentation follow-ups are recorded
 in [Measured Proflame2 Waveform Notes](diagnostics/proflame2_waveform_observations.md).
@@ -49,8 +45,8 @@ telemetry; return from a public HA action call alone does not establish local
 TX completion or fireplace reception. Required telemetry disabled by the user
 must be re-enabled in HA; there is no fallback to private ESPHome data.
 
-See the [transport design](issue_22_v0_7_2_public_transport_design.md) and
-[hardware validation protocol](issue_22_v0_7_2_hardware_validation.md) for the
+See the [transport design](issues/issue_22_v0_7_2_public_transport_design.md) and
+[hardware validation protocol](issues/issue_22_v0_7_2_hardware_validation.md) for the
 compatibility/release gates and the remaining real-hardware qualification.
 
 At runtime, Home Assistant's ESPHome integration connects directly to LilyGO
@@ -98,7 +94,7 @@ such an edit is required for detection.
 
 ### Connection detection versus sensor publication
 
-The [issue #36 publication fix](issue_36_connection_state_publication_design.md),
+The [issue #36 publication fix](issues/issue_36_connection_state_publication_design.md),
 targeted for v0.7.1, notifies entities after Proflame2's backend connection flag
 changes. Its fixed 100 ms one-shot coalesces notifications; it does not shorten
 upstream connection-loss detection or delay reconnection/control work. Entities
@@ -164,12 +160,11 @@ The production ESPHome package configures the controller for:
 
 | Setting | Value |
 | --- | --- |
-| TX frequency | `314973000` Hz |
-| RX frequency | `314973000` Hz |
+| Base RX/TX frequency | 314.973 MHz (315 MHz band) or 433.920 MHz (433 MHz band). The optional TX offset applies only to transmission. |
 | Data rate | `2400` bps |
 | Modulation | ASK/OOK |
 | TX payload bit length | Supplied by Home Assistant: `182` bits for legacy frames and `260` bits for supported extended frames |
-| TX repeat count | `5` native repeats |
+| TX repeat count | 10 copies with the production package override |
 | TX data pin | `GDO0` |
 | RX export window | `6000` ms |
 | Active-listener scan interval | `1500` ms |

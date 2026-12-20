@@ -32,7 +32,7 @@ remain set. No additional mode bit is required by these sequences.
 | Adjust light | A1 | 68 | ON, flame 0, light 2; other fields unchanged |
 
 Original command/integrity pairs are recorded in the
-[implementation design](issue_33_flame_off_design.md#resolved-packet-evidence).
+[implementation design](issues/issue_33_flame_off_design.md#resolved-packet-evidence).
 Raw recordings and remote identity are not published here. Structural/parity,
 identity, and original integrity validation remain required; semantic acceptance
 of zero must not bypass them.
@@ -62,10 +62,10 @@ inferred from brand, band, identity, or protocol variant.
 - Learning IDs and legacy C/D integrity constants are unaffected. The option
   belongs to fireplace configuration, not remote identity.
 
-See the [extended protocol reference](issue_15_extended_protocol_design.md) for
+See the [extended protocol reference](proflame2_rf_protocol.md) for
 ten-word integrity and temperature fields. The new Issue #33 sequence establishes
 legacy behavior; it does not newly establish extended CPI semantics.
-The separate [extended Pilot evidence](issue_15_extended_protocol_design.md#pilot-mode-ipi-and-cpi)
+The separate [extended Pilot evidence](proflame2_rf_protocol.md#pilot-mode-ipi-and-cpi)
 does establish W4 bit 7 as 0 = IPI and 1 = CPI. Receiving that mode selection
 and exposing HA control of it are distinct implementation responsibilities.
 

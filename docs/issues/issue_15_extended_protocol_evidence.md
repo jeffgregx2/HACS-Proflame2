@@ -11,7 +11,7 @@ cross-remote regressions are documented in
 [Issue #26 extended integrity](issue_26_extended_integrity.md).
 
 Later pilot-mode evidence is defined in the
-[current Pilot reference](issue_15_extended_protocol_design.md#pilot-mode-ipi-and-cpi):
+[current Pilot reference](../proflame2_rf_protocol.md#pilot-mode-ipi-and-cpi):
 Issue #32's labeled IPI/CPI captures 25/26 change W4 from `0x14` to `0x94`,
 establishing bit 7 as 0 = IPI, 1 = CPI. The original fixture correlations below
 remain a dated evidence record rather than the complete current specification.
@@ -136,7 +136,7 @@ the fixture. This integrity construction validates a frame. The controlled
 temperature captures resolve `W7` sufficiently for manual-mode beta
 transmission; the implementation deliberately emits `W7=0xC8` rather than
 attempting native thermostat behavior. See
-`issue_15_extended_protocol_design.md` for the implemented data contract and
+`proflame2_rf_protocol.md` for the implemented data contract and
 limits.
 
 ## Independent Source Review

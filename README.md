@@ -303,6 +303,8 @@ and 433.92 MHz.
 
 ## More Information
 
+- [Proflame2 RF protocol (legacy and extended frames)](docs/proflame2_rf_protocol.md)
+- [LilyGO CC1101 developer notes](docs/lilygo_cc1101_controller_dev.md)
 - [LilyGO CC1101 controller guide](docs/lilygo_cc1101_controller.md)
 - [YardStick controller guide](docs/yardstick_controller.md)
 - [Add fireplace profile](docs/add_fireplace_profile.md)

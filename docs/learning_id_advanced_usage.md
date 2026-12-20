@@ -153,7 +153,7 @@ Use `--input-mode file` when piping an existing saved file.
 
 For protocol fields and confirmation requirements, consult
 [Learning ID encoding](learning_id_encoding.md) and the
-[implementation specification](rtl433_extended_protocol_implementation_plan.md).
+[implementation specification](planning/rtl433_extended_protocol_implementation_plan.md).
 Keep Learning IDs and recordings private unless deliberately sharing them for
 support, and review all material for identifying information first.
 
