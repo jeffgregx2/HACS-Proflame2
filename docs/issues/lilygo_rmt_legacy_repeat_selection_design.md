@@ -451,7 +451,7 @@ defer broader changes to v0.8.0 rather than expand the release fix.
 
 ## Related technical documents
 
-- [LilyGO RMT pulse receive path](lilygo_cc1101_rmt_pulse_fallback.md)
-- [Waveform diagnostics](diagnostics/waveform_diagnostics.md)
+- [LilyGO RMT pulse receive path](../lilygo_cc1101_rmt_pulse_fallback.md)
+- [Waveform diagnostics](../diagnostics/waveform_diagnostics.md)
 - [Extended integrity evidence](issue_26_extended_integrity.md)
-- [Code quality and publication rules](code_quality_guidelines.md)
+- [Code quality and publication rules](../code_quality_guidelines.md)

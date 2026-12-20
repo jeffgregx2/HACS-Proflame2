@@ -7,10 +7,10 @@ resolve the earlier W7/W8 hypotheses below: W4 bit 2 selects Fahrenheit (1) or
 Celsius (0), W6 is the whole-degree setpoint, and `(W8 << 8) | W7` is room
 temperature in tenths of the selected scale. W8 is not reserved or a fixed
 remote characteristic. W4 bit 3 remains unknown. See the
-[current field mapping](issue_15_extended_protocol_design.md#temperature-fields-and-units).
+[current field mapping](../proflame2_rf_protocol.md#temperature-fields-and-units).
 Pilot mode is also defined: W4 bit 7 is 0 for IPI and 1 for CPI, established by
 Issue #32's controlled captures 25/26. See the
-[Pilot reference](issue_15_extended_protocol_design.md#pilot-mode-ipi-and-cpi).
+[Pilot reference](../proflame2_rf_protocol.md#pilot-mode-ipi-and-cpi).
 The dated observations and original investigation tasks below are retained as
 the historical record; their earlier uncertainty does not override this mapping.
 
@@ -79,15 +79,15 @@ evidence.
 
 | Artifact | Required contents | Manual task |
 | --- | --- | --- |
-| `docs/issue_15_extended_protocol_reverse_engineering_plan.md` | This plan, decision log, and task status. | All tasks |
+| `docs/issues/issue_15_extended_protocol_reverse_engineering_plan.md` | This plan, decision log, and task status. | All tasks |
 | `tests/fixtures/issue_15_tmfsla_extended_capture.json` | Immutable transcription of raw RMT rows, labels, observed state, decoded words, bit length, and source issue-comment URL. | Task 1 |
 | `tools/proflame_extended/analyze_issue_15.py` | Deterministic offline analysis; no Home Assistant, radio, or network dependencies. | Tasks 2-4 |
 | `tools/proflame_extended/README.md` | Exact command lines, inputs, outputs, and interpretation limits. | Task 2 |
 | `artifacts/issue_15_extended/analysis-*.json` | Versioned machine-readable analysis output and hypothesis scores. Do not commit transient exploratory output unless it is cited by a decision. | Tasks 3-5 |
-| `docs/issue_15_extended_protocol_evidence.md` | Human-readable evidence table, accepted/rejected hypotheses, and capture provenance. | Tasks 4-5 |
-| `docs/issue_15_extended_targeted_capture_protocol.md` | Narrow follow-up procedure derived from unresolved hypotheses. | Task 4 |
+| `docs/issues/issue_15_extended_protocol_evidence.md` | Human-readable evidence table, accepted/rejected hypotheses, and capture provenance. | Tasks 4-5 |
+| `docs/issues/issue_15_extended_targeted_capture_protocol.md` | Narrow follow-up procedure derived from unresolved hypotheses. | Task 4 |
 | `tests/test_issue_15_extended_protocol.py` | Decoder, integrity, and encoder regression tests using the fixture. | Tasks 1, 6, 7 |
-| `docs/issue_15_extended_protocol_design.md` | Final protocol specification and implementation choices, only after validation. | Task 8 |
+| `docs/proflame2_rf_protocol.md` | Final protocol specification and implementation choices, only after validation. | Task 8 |
 
 `artifacts/` is for durable, reviewable evidence only. Temporary notebooks,
 ad-hoc scripts, decoded tables, and downloaded third-party source belong
@@ -100,7 +100,7 @@ artifacts with provenance.
 
 - [x] **0.1 Record repository state.** Save the commit SHA, issue URL, beta
   version, Python version, and exact analysis command in the evidence document.
-  Artifact: `docs/issue_15_extended_protocol_evidence.md`.
+  Artifact: `docs/issues/issue_15_extended_protocol_evidence.md`.
 - [x] **0.2 Verify raw decoding.** Run every supplied 259-bit `pcm_hex` value
   through `find_proflame_pcm_candidates()` and prove it produces exactly one
   candidate with serial `08E905`. Record each 260-bit value and its rejection

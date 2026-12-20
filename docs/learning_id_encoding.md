@@ -102,7 +102,7 @@ evidence. Its exported ID can therefore change once to the fixed template; it
 will not subsequently vary with temperature. The binary layout/version and legacy
 IDs are unchanged. Received RF frames remain unmodified for integrity validation.
 
-See the [extended protocol temperature mapping](issue_15_extended_protocol_design.md#temperature-fields-and-units)
+See the [extended protocol temperature mapping](proflame2_rf_protocol.md#temperature-fields-and-units)
 for capture evidence and the distinction between received telemetry and the
 temperature values used when deriving new manual profiles.
 

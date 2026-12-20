@@ -4,7 +4,7 @@
 
 A firmware-compatible v0.7.2 update was requested for the HACS review and
 subsequently approved V8-02's version-selected registry compatibility class.
-The [v0.7.2 plan](issue_22_v0_7_2_public_transport_design.md) records the local
+The [v0.7.2 plan](../issues/issue_22_v0_7_2_public_transport_design.md) records the local
 implementation and validation. V8-02, V8-03, V8-04 and the existing-firmware telemetry
 portion of V8-05 are now implemented locally for that patch. Publication and
 remaining focused communication acceptance are still pending; these are not
@@ -111,7 +111,7 @@ this planning task.
 
 ### Phase 1 — Prove the public compatibility contract (V8-01, V8-04, V8-05)
 
-- [ ] P1.1 Reconcile the [transport design](issue_17_ha_esphome_public_transport_design.md)
+- [ ] P1.1 Reconcile the [transport design](../issues/issue_17_ha_esphome_public_transport_design.md)
   with #22's explicit staggered-upgrade requirement. Keep compatibility with
   installed firmware and prohibit hidden fallback to private ESPHome objects.
 - [ ] P1.2 Prove public service discovery/binding and structured response handling
@@ -282,11 +282,11 @@ or PCM evidence privately and reproduce just the failing boundary.
 
 ## References
 
-- [Public HA/ESPHome transport design](issue_17_ha_esphome_public_transport_design.md)
+- [Public HA/ESPHome transport design](../issues/issue_17_ha_esphome_public_transport_design.md)
 - [Integration maintenance backlog](integration_maintenance_backlog.md)
 - [Firmware cleanup backlog](firmware_cleanup_backlog.md)
 - [Shutdown design and acceptance](controller_shutdown_design.md)
-- [Learning design](issue_32_learning_mode_design.md)
+- [Learning design](../issues/issue_32_learning_mode_design.md)
 - [ESPHome user-defined actions and responses](https://esphome.io/components/api/#user-defined-actions)
 - [HA integration action responses](https://developers.home-assistant.io/docs/dev_101_services/#response-data)
 

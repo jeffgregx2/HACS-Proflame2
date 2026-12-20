@@ -321,7 +321,7 @@ with active listening enabled and disabled. No firmware update is required.
 The following is a short overview.
 
 The controller shutdown gesture and its firmware/HA notification work are now
-explicitly deferred to v0.8.0; see the [separate design](controller_shutdown_design.md).
+explicitly deferred to v0.8.0; see the [separate design](../planning/controller_shutdown_design.md).
 They are not prerequisites or implementation changes for this HA-only fix.
 Use beta6 firmware for v0.7.0 acceptance. The protocol includes a repeatable
 linked-ESPHome-entry disable/enable test when battery power prevents a physical
@@ -382,5 +382,5 @@ is required.
 
 - [Existing active-listener recovery design](startup_api_recovery_design.md)
 - [Public transport migration design](issue_17_ha_esphome_public_transport_design.md)
-- [Code quality guidelines](code_quality_guidelines.md)
-- [v0.8.0 maintenance plan](v0_8_0_maintenance_plan.md)
+- [Code quality guidelines](../code_quality_guidelines.md)
+- [v0.8.0 maintenance plan](../planning/v0_8_0_maintenance_plan.md)

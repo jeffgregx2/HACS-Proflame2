@@ -152,7 +152,7 @@ For newly learned extended profiles:
   and 7). Preserve and check those flags consistently. Bit 3 remains unknown;
   bit 7 is the defined IPI/CPI selection (0/1), not an unknown flag. This learning
   fix retains the observed selection; it does not add extended CPI control. See
-  the [Pilot mapping](issue_15_extended_protocol_design.md#pilot-mode-ipi-and-cpi).
+  the [Pilot mapping](../proflame2_rf_protocol.md#pilot-mode-ipi-and-cpi).
 - Exclude W4 bit 2 and W6/W7/W8 from identity consistency checks. They describe
   units, setpoint, and room temperature, not fixed remote identity. Allow them
   to change without discarding prior evidence or restarting learning.

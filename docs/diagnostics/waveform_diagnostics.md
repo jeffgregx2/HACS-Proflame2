@@ -39,7 +39,7 @@ Normal LilyGO firmware exposes **Proflame2 RMT Malformed Repeats Skipped** on it
 ESPHome controller device. It counts examined near-frame malformed repeats that
 the normal RMT selector omits from the raw capture forwarded to Home Assistant.
 The same selector handles legacy and extended frames, using each format's own
-integrity checks. See [the repeat-selection design](../lilygo_rmt_legacy_repeat_selection_design.md)
+integrity checks. See [the repeat-selection design](../issues/lilygo_rmt_legacy_repeat_selection_design.md)
 for the precise preservation and fallback rules.
 
 The value is not a count of lost commands or rejected HA packets. Several bad

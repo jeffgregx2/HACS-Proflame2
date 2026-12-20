@@ -4,7 +4,7 @@
 
 This is a historical/future design document, not the current setup guide.
 The `manual_rtl433` JSON-paste forms described below are superseded. Current
-setup uses **Enter a Learning ID**; see [Using Learning IDs](add_fireplace_profile.md#Using_learning_ids).
+setup uses **Enter a Learning ID**; see [Using Learning IDs](../add_fireplace_profile.md#Using_learning_ids).
 
 The companion helper runs outside Home Assistant with the user's SDR and
 compatible rtl_433 installation. It generates a Learning ID to import into HA;

@@ -314,7 +314,7 @@ the parsing loop inside legacy and extended branches.
   flame zero independently. **Protocol correction, 2026-11-10:** extended
   Pilot is now established as W4 bit 7: `0` = IPI, `1` = CPI. The previous
   `pilot=-1` requirement is obsolete; it describes historical output, not an
-  undefined field. See the [controlled Pilot evidence](issue_15_extended_protocol_design.md#pilot-mode-ipi-and-cpi).
+  undefined field. See the [controlled Pilot evidence](../proflame2_rf_protocol.md#pilot-mode-ipi-and-cpi).
   Retain W6-W8 as raw fields; additional temperature/setpoint output requires
   its own capture-backed mapping and tests.
 - [ ] **D5a Correct extended Pilot output and consumers.** Decode bit 7 only

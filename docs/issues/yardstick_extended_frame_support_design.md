@@ -16,9 +16,9 @@ extended waveforms. This implementation adds extended decoding in the FIFO
 receive scanner, correct receive defaults, full-frame repeat grouping, and
 extended-aware learning entry points.
 
-Related designs: [extended protocol](issue_15_extended_protocol_design.md),
+Related designs: [extended protocol](../proflame2_rf_protocol.md),
 [Issue #32 learning policy](issue_32_learning_mode_design.md), and
-[independent rtl_433 helper](rtl433_extended_protocol_implementation_plan.md).
+[independent rtl_433 helper](../planning/rtl433_extended_protocol_implementation_plan.md).
 
 ## Scope and compatibility
 

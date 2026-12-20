@@ -65,7 +65,7 @@ integration `runtime_data` objects or their in-memory service and state maps.
 
 Issue #17 records the migration from the legacy runtime-data transport and the
 required action-response contract:
-[Issue #17 Public Home Assistant / ESPHome Transport Design](issue_17_ha_esphome_public_transport_design.md).
+[Issue #17 Public Home Assistant / ESPHome Transport Design](issues/issue_17_ha_esphome_public_transport_design.md).
 
 ## Persistent Radio Configuration
 
